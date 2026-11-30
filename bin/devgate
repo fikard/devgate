@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# devgate CLI wrapper — picks the first usable python3 (stdlib only, no venv needed).
+#
+# ⚠️ 路径解析必须先解开软链：本文件常被软链到 /usr/local/bin/devgate，
+#    而 Bash 的 ${BASH_SOURCE[0]} 给的是**调用路径**不是真实路径。
+#    只做 dirname/.. 会得到 /usr/local（少一层），拼出
+#    /usr/local/devgate/cli.py → "No such file or directory"。
+#    症状极具迷惑性：文件明明存在，报错说找不到。
+set -u
+
+# 1) 解开软链，拿到本文件的真实位置（bash 3.2 / macOS 没有 realpath）
+SRC="${BASH_SOURCE[0]}"
+while [ -L "${SRC}" ]; do
+  LINK="$(readlink "${SRC}")"
+  case "${LINK}" in
+    /*) SRC="${LINK}" ;;
+    *)  SRC="$(cd "$(dirname "${SRC}")" && pwd)/${LINK}" ;;
+  esac
+done
+HERE="$(cd "$(dirname "${SRC}")/.." && pwd)"
+
+# 2) 显式覆盖（launchd / 脚本里可指定）
+if [ -n "${DEVGATE_ROOT:-}" ]; then
+  HERE="${DEVGATE_ROOT}"
+fi
+
+# 3) 最后兜底：标准安装位置
+if [ ! -f "${HERE}/devgate/cli.py" ] && [ -f "/usr/local/devgate/devgate/cli.py" ]; then
+  HERE="/usr/local/devgate"
+fi
+
+PY=""
+for cand in /usr/bin/python3 /usr/local/bin/python3 /opt/homebrew/bin/python3 \
+            "${HOME}/miniconda3/bin/python3" "$(command -v python3 2>/dev/null)"; do
+  [ -n "${cand}" ] || continue
+  if [ -x "${cand}" ]; then PY="${cand}"; break; fi
+done
+
+if [ -z "${PY}" ]; then
+  echo "devgate: 找不到可用的 python3" >&2
+  exit 1
+fi
+
+if [ ! -f "${HERE}/devgate/cli.py" ]; then
+  echo "devgate: 找不到入口 ${HERE}/devgate/cli.py" >&2
+  echo "         （可用 DEVGATE_ROOT=<安装目录> devgate ... 指定）" >&2
+  exit 1
+fi
+
+exec "${PY}" "${HERE}/devgate/cli.py" "$@"

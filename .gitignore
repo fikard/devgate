@@ -1,0 +1,15 @@
+# 运行产物，不进版本库
+logs/
+config/logs/
+*.log
+*.tmp
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+
+# 工作区内部数据
+.workbuddy/
+
+# macOS
+.DS_Store

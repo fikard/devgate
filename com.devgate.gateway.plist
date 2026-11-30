@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.devgate.gateway</string>
+
+  <!-- root 运行：:80 是特权端口，非 root 绑不了 -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>__DEVGATE_ROOT__/devgate/cli.py</string>
+    <string>gw</string>
+    <string>--port</string>
+    <string>80</string>
+  </array>
+
+  <!-- launchd 下的 root 进程没有 HOME，Python 的 ~ 会回退到 /var/root，
+       注册表就"消失"了（症状：所有域名都返回索引页）。显式指定配置目录。 -->
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>DEVGATE_CONFIG</key>
+    <string>__DEVGATE_CONFIG__</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>__DEVGATE_ROOT__/logs/gateway.log</string>
+  <key>StandardErrorPath</key>
+  <string>__DEVGATE_ROOT__/logs/gateway.log</string>
+
+  <!-- 网关只读注册表 + 转发，不做任何写操作 -->
+  <key>UserName</key>
+  <string>root</string>
+</dict>
+</plist>
