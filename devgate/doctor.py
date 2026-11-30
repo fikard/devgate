@@ -14,12 +14,9 @@ import re
 
 from . import registry
 
-SCAN_ROOTS = [
-    "~/Desktop/self_project",
-    "~/Desktop/game",
-    "~/self_project",
-    "~/WorkBuddy",
-]
+# 扫描根由使用者指定：DEVGATE_SCAN_ROOTS（冒号分隔）或 doctor.scan(roots=[...])。
+# portable 分支不再硬编码本机目录；master 基线保留原来的四根作为本机默认值。
+SCAN_ROOTS = [p for p in os.environ.get("DEVGATE_SCAN_ROOTS", "").split(":") if p]
 SCAN_SUBDIRS = ["", "personal", "trading", "opc"]
 
 WEB_MARKERS = ("src/webapp.py", "web/index.html", "webapp.py")

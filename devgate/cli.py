@@ -14,131 +14,37 @@ if _PARENT not in sys.path:
 from devgate import (doctor, gateway, hosts, miniyaml, registry,  # noqa: E402
                      scaffold, service)
 
-# Projects that must exist in the registry but are absent from
-# ~/.config/trading-ports.env (astock never got registered there).
-SEED = {
-    "astock": {
-        "path": "~/WorkBuddy/astock-signal-monitor",
-        "services": {
-            "monitor": {"port": 8765, "env_var": "ASTOCK_MONITOR_PORT"},
-            "sim": {"port": 8770, "env_var": "ASTOCK_SIM_PORT"},
-        },
-    },
-}
-
-# Where each imported project actually lives (import cannot guess spelling).
-PATH_HINTS = {
-    "astock": "~/WorkBuddy/astock-signal-monitor",
-    "ssc": "~/self_project/stock-signal-creator",
-    "stock-signal-creator": "~/self_project/stock-signal-creator",
-    "travel-design": "~/Desktop/self_project/personal/travle_design",
-    "investment-hub": "~/Desktop/self_project/trading/investment-hub",
-    "ashare-selector": "~/Desktop/self_project/trading/ashare_selector",
-    "reports-v1": "~/Desktop/self_project/trading/reports_v1",
-    "gostock": "~/Desktop/self_project/trading/gostock",
-    "plugin-monitor": "~/Desktop/self_project/opc/plugin_monitor",
-    "portfoliosync": "~/Desktop/self_project/opc/portfoliosync",
-    "capybara": "~/Desktop/game/capybara",
-}
-
-# 启停命令种子：项目/服务 → {cmd, stop, cwd}。
+# ── 本机种子表（portable 分支留空）────────────────────────────
+# 下面四张表都是**机器专属数据**，不是 devgate 的通用逻辑：
+#   SEED       旧 trading-ports.env 里漏登记的项目，import 时补进 registry
+#   PATH_HINTS 环境变量推导不出项目路径时的人工提示（import cannot guess spelling）
+#   COMMANDS   项目/服务 → {cmd, stop, cwd}，devgate start 复用项目自己的脚本
+#   ALIASES    长项目名 → 短域名键，让 import 幂等
+#
+# 新机器上按需填写即可，格式示例（填好跑 `devgate import` / `devgate seed`）：
+#   SEED = {"demo": {"path": "~/projects/demo",
+#                    "services": {"web": {"port": 8700, "env_var": "DEMO_WEB_PORT"}}}}
+#   PATH_HINTS = {"demo": "~/projects/demo"}
+#   COMMANDS = {"demo": {"cmd": "bash scripts/web.sh start",
+#                        "stop": "bash scripts/web.sh stop"}}
+#   ALIASES = {"demo-app": "demo"}
+#
 # 原则：**复用项目自己的脚本**，devgate 不发明新启动方式、不自建 PID 体系
 # （否则会和项目现有的 PID 文件互相打架）。cwd 默认项目根目录。
-# `devgate import` 会幂等补进 registry，所以重装/迁移后能自动恢复。
-COMMANDS = {
-    "astock": {
-        "cmd": "bash scripts/web.sh start",
-        "stop": "bash scripts/web.sh stop",
-        "services": {
-            "monitor": {"cmd": "bash scripts/web.sh start --monitor",
-                        "stop": "bash scripts/web.sh stop --monitor"},
-            "sim": {"cmd": "bash scripts/web.sh start --sim",
-                    "stop": "bash scripts/web.sh stop --sim"},
-        },
-    },
-    "ssc": {
-        "services": {
-            "web": {"cmd": "bash scripts/start_web.sh",
-                    "stop": "bash scripts/stop_web.sh"},
-        },
-    },
-    "ashare-selector": {
-        "services": {
-            # start.py 自带 --backend-only / --frontend-only / --stop / --status
-            "web": {"cmd": "python3 start.py --backend-only --skip-deps",
-                    "stop": "python3 start.py --stop"},
-            "frontend": {"cmd": "python3 start.py --frontend-only --skip-deps",
-                         "stop": "python3 start.py --stop"},
-        },
-    },
-    "investment-hub": {
-        "services": {
-            "backend": {"cmd": "python3 start.py --backend-only --skip-deps",
-                        "stop": "python3 start.py --stop"},
-            "frontend": {"cmd": "python3 start.py --frontend-only --skip-deps",
-                         "stop": "python3 start.py --stop"},
-        },
-    },
-    "reports-v1": {
-        "services": {
-            "web": {"cmd": "python3 web/server.py"},   # 无 stop 脚本 → 按端口 kill
-        },
-    },
-    "plugin-monitor": {
-        "cmd": "bash start.sh",
-        "stop": "bash stop.sh",
-    },
-    "travel-design": {
-        "cmd": "bash start.sh",
-        "stop": "bash stop.sh",
-    },
-    "capybara": {
-        "cmd": "bash start.sh",                        # 无 stop.sh → 按端口 kill
-    },
-    "chartiq": {
-        "services": {
-            "backend": {"cwd": "backend",
-                        "cmd": "uv run uvicorn app.main:app --host 127.0.0.1 "
-                               "--port \"$CHARTIQ_BACKEND_PORT\""},
-        },
-    },
-    "earnings-scanner": {
-        "services": {
-            "backend": {"cwd": "backend",
-                        "cmd": "uv run uvicorn app.main:app --host 127.0.0.1 "
-                               "--port \"$EARNINGS_SCANNER_BACKEND_PORT\""},
-            "workers": {"cwd": "workers/api-gateway",
-                        "cmd": "npx wrangler dev --port "
-                               "\"$EARNINGS_SCANNER_WORKERS_PORT\""},
-        },
-    },
-    "web-plugins": {
-        "services": {
-            "dev": {"cmd": "npm run dev -- --port \"$WEB_PLUGINS_DEV_PORT\""},
-        },
-    },
-    "portfoliosync": {
-        "services": {
-            "frontend": {"cwd": "extension",
-                         "cmd": "npm run dev -- --port "
-                                "\"$PORTFOLIOSYNC_FRONTEND_PORT\""},
-        },
-    },
-    # gostock 是 Wails 桌面应用（无 HTTP 服务），故意不填 cmd：
-    # 猜一个命令会起出占着端口的错误进程，不如明确拒绝。
-}
+# 留空时 devgate 仍可正常工作：register 登记服务，seed/import 只是没有可补的数据。
+SEED = {}
+
+PATH_HINTS = {}
+
+COMMANDS = {}
 
 ROLE_SUFFIXES = ("backend", "frontend", "web", "api")
 
-# Short project keys — keeps domains short and keeps `import` idempotent
-# even when the env var spells the project out in full.
-ALIASES = {
-    "stock-signal-creator": "ssc",
-}
+ALIASES = {}
 
 
 def _derive(var: str):
-    """INVESTMENT_HUB_BACKEND_PORT -> ('investment-hub', 'backend')."""
+    """MYAPP_BACKEND_PORT -> ('myapp', 'backend')."""
     name = var[:-5] if var.endswith("_PORT") else var
     low = name.lower()
     for role in ROLE_SUFFIXES:
@@ -522,10 +428,10 @@ ACTION_ALIAS = {"up": "start", "down": "stop"}
 def normalize_argv(argv):
     """把口语写法归一成 `<action> <target>`，几种都能用：
 
-        devgate start monitor.astock.test          规范形式
-        devgate monitor.astock.test start          域名在前
-        devgate domain start monitor.astock.test   domain 只是语义前缀
-        devgate domain monitor.astock.test start   混着写也行
+        devgate start web.demo.test               规范形式
+        devgate web.demo.test start               域名在前
+        devgate domain start web.demo.test        domain 只是语义前缀
+        devgate domain web.demo.test start        混着写也行
     """
     a = list(argv or [])
     if a and a[0] == "domain":
@@ -550,7 +456,7 @@ def main(argv=None):
     p.add_argument("--force", action="store_true")
     p.set_defaults(func=cmd_init)
 
-    p = sub.add_parser("import", help="从 ~/.config/trading-ports.env 导入 + 补 astock + 启停命令")
+    p = sub.add_parser("import", help="从 ~/.config/trading-ports.env 导入 + 补种子表里的启停命令")
     p.set_defaults(func=cmd_import)
 
     p = sub.add_parser("seed", help="补入/刷新各服务的启停命令（幂等）")
@@ -597,7 +503,7 @@ def main(argv=None):
     p.set_defaults(func=cmd_domains)
 
     p = sub.add_parser("start", help="按域名/项目启动服务")
-    p.add_argument("target", help="monitor.astock.test | astock | astock/monitor")
+    p.add_argument("target", help="web.demo.test（域名）| demo（项目）| demo/web（项目/服务）")
     p.add_argument("--wait", type=float, default=30.0, help="等待端口起来的秒数")
     p.set_defaults(func=cmd_start)
 
