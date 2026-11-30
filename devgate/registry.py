@@ -9,11 +9,11 @@ Layout: ~/.config/devgate/registry.yaml
       block_end: 8869
       block_size: 10
     projects:
-      astock:
-        path: ~/WorkBuddy/astock-signal-monitor
+      demo:
+        path: ~/projects/demo
         status: active
         services:
-          monitor: {port: 8765, explicit: true, env_var: ASTOCK_MONITOR_PORT}
+          web: {port: 8700, explicit: true, env_var: DEMO_WEB_PORT}
 
 Domain rule: ``<service>.<project>.<suffix>``; ``<project>.<suffix>`` is the
 project entry (proxies straight through when the project has exactly one
@@ -37,7 +37,8 @@ from . import miniyaml
 #   3) 都没有时走 DAEMON_CONFIG_DIR（root 守护进程兜底）。
 # ~/.config/devgate 是 /usr/local/devgate/config 的**目录软链**，两边看到的是同一个
 # 文件：root 读的是 TCC 管不到的 /usr/local，用户写的还是熟悉的 ~/.config 路径。
-DAEMON_CONFIG_DIR = "/usr/local/devgate/config"
+DAEMON_CONFIG_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config")
 
 
 def _config_dir():
@@ -212,8 +213,8 @@ def register(data, project, service, port=None, path=None, env_var=None,
     svc = svcs.setdefault(service, {})
     if port is None:
         # ⚠️ 已登记的服务必须保留原端口。曾经这里无条件 allocate_port()，
-        # 结果 `register reports-v1 web --cmd ...`（只想改命令）把 explicit
-        # 端口 8082 悄悄改成了 8080 —— 只改元数据不该动端口。
+        # 结果 `register demo web --cmd ...`（只想改命令）把 explicit
+        # 端口 8700 悄悄改成了别的 —— 只改元数据不该动端口。
         port = svc.get("port") or allocate_port(data, project, service)
         if "explicit" not in svc:
             svc["explicit"] = False
